@@ -122,13 +122,25 @@ def _shown(state: RunState, attr: str) -> set:
     T = state.T
     shown = (set(T[attr].dropna().unique())
              if T is not None and len(T) and attr in T.columns else set())
-    return shown | state.seen.get(attr, set()) if state.targets_diverse_gap else shown
+    mode = state.options.diverse_seen
+    if not state.targets_diverse_gap or mode == "off":
+        return shown
+    if mode == "reset":
+        _sync_seen(state)
+    return shown | state.seen.get(attr, set())
 
 
-def _remember_labelled(state: RunState, rows: pd.DataFrame) -> None:
+def _sync_seen(state: RunState) -> None:
+    """`seen` describes the current source only. Under diverse_seen="reset" it
+    is emptied as soon as a new source is shipped, before its rows are first
+    filtered; under "late" (published) only after the first chunk is labelled."""
     source = state.visited[-1] if state.visited else None
     if state.seen_source != source:
         state.seen_source, state.seen = source, {}
+
+
+def _remember_labelled(state: RunState, rows: pd.DataFrame) -> None:
+    _sync_seen(state)
     for a in state.Q_full.static:
         if a in rows.columns:
             state.seen.setdefault(a, set()).update(rows[a].dropna().unique())

@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from boxes import target_met
+from core.options import Options
 from core.query import COUNTER_EVIDENCE, EVIDENCE, Thresholds
 from pipeline import run
 from setup.models import build_cheap_models, build_models
@@ -57,8 +58,12 @@ CONFIGS = [
     # ── ablations: strip one PTVD mechanism at a time ─────────────────────
     ("PTVD-noIncr",       dict(mode="PTVD", incremental=False)),
     ("PTVD",              dict(mode="PTVD")),
+    # ── DIVERSE row skipping (`seen`), see Options.diverse_seen; the default
+    #    run above is "late". Under Associative all three are identical. ────
+    ("PTVD-seen-reset",   dict(mode="PTVD", options=Options(diverse_seen="reset"))),
+    ("PTVD-seen-off",     dict(mode="PTVD", options=Options(diverse_seen="off"))),
 ]
-USES_CHEAP = {"PTVD", "PTVD-noIncr"}
+USES_CHEAP = {"PTVD", "PTVD-noIncr", "PTVD-seen-reset", "PTVD-seen-off"}
 
 SEMANTICS = {
     EVIDENCE:         dict(th=Thresholds(aev=0.8, cev_max=0.3), min_static_attrs=1),

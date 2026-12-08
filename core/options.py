@@ -41,6 +41,15 @@ from the demo's sidebar and from the benchmark.
                                   requested combination until there are k
                                   (Associative semantics)
   budget          stop once the run's total cost reaches it (None = no limit)
+  diverse_seen    DIVERSE, PTVD: rows whose stored values were already labelled
+                  in the current source
+                    late          skipped; the record is emptied only after the
+                                  first chunk of a new source (published
+                                  behaviour, so the previous source's values
+                                  still filter the new source's rows)
+                    reset         skipped; emptied as soon as a new source is
+                                  shipped
+                    off           not skipped: only what T shows counts
   static_scoring  how the STORED part of a source is scored
                     default       each mode as published: statistics for the
                                   static selector, exact counts for PTVD
@@ -58,6 +67,7 @@ SOURCE_SCORES = ("density", "gain")
 SAMPLE_RATES = ("probabilities", "labels")
 ANSWERS = ("theta", "theta+k", "theta+min_k")
 STATIC_SCORINGS = ("default", "statistics", "counts")
+DIVERSE_SEENS = ("late", "reset", "off")
 
 
 @dataclass(frozen=True)
@@ -74,13 +84,15 @@ class Options:
     k: int | None = None
     budget: float | None = None
     static_scoring: str = "default"
+    diverse_seen: str = "late"
 
     def __post_init__(self) -> None:
         for name, allowed in (("row_order", ROW_ORDERS), ("sampling", SAMPLINGS),
                               ("source_score", SOURCE_SCORES),
                               ("sample_rates", SAMPLE_RATES),
                               ("answer", ANSWERS),
-                              ("static_scoring", STATIC_SCORINGS)):
+                              ("static_scoring", STATIC_SCORINGS),
+                              ("diverse_seen", DIVERSE_SEENS)):
             if getattr(self, name) not in allowed:
                 raise ValueError(f"{name}={getattr(self, name)!r}; "
                                  f"expected one of {allowed}")
